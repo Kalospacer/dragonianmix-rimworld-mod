@@ -138,6 +138,19 @@
         </comps>
         <stages>
             <li>
+                <label>initial</label>
+                <capMods>
+                    <li>
+                        <capacity>Sight</capacity>
+                        <offset>-0.1</offset>
+                    </li>
+                    <li>
+                        <capacity>Breathing</capacity>
+                        <offset>-0.05</offset>
+                    </li>
+                </capMods>
+            </li>
+            <li>
                 <label>mild</label>
                 <minSeverity>1</minSeverity>
                 <painFactor>1.0</painFactor>

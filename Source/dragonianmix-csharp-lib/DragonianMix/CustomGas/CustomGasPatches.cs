@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using RimWorld;
 using UnityEngine;
@@ -5,54 +8,78 @@ using Verse;
 
 namespace DragonianMix
 {
-    /// <summary>
-    /// 把自定义气体的悬停提示插进原版 MouseoverReadout 的气体显示块里。
-    /// 原版 DrawGas 是 private 且 num 是局部变量，借 Postfix 在 DeadlifeDust 行之后追加自定义气体行。
-    /// </summary>
-    /// <summary>让原版 AnyGasAt 也把自定义气体算进去，保证悬停块显示。</summary>
-    [HarmonyPatch(typeof(GasGrid), nameof(GasGrid.AnyGasAt), new[] { typeof(IntVec3) })]
-    public static class Patch_GasGrid_AnyGasAt
+    [HarmonyPatch(typeof(MouseoverReadout), nameof(MouseoverReadout.MouseoverReadoutOnGUI))]
+    public static class Patch_MouseoverReadout_MouseoverReadoutOnGUI
     {
-        public static void Postfix(GasGrid __instance, IntVec3 cell, ref bool __result)
+        public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            if (__result) return;
-            // 原版 4 种都没有才查自定义气体；自定义气体 grid 也要按 cell 判断
-            // 注意：GasGrid.map 是 private，用反射拿
-            Map map = mapRef(__instance);
-            CustomGasGrid grid = map?.CustomGasGrid();
-            if (grid != null && grid.AnyGasAt(cell))
+            List<CodeInstruction> codes = new List<CodeInstruction>(instructions);
+            MethodInfo anyGasAt = AccessTools.Method(typeof(GasGrid), nameof(GasGrid.AnyGasAt), new[] { typeof(IntVec3) });
+            MethodInfo drawGas = AccessTools.Method(typeof(MouseoverReadout), "DrawGas");
+            MethodInfo drawCustomGases = AccessTools.Method(typeof(Patch_MouseoverReadout_MouseoverReadoutOnGUI), nameof(DrawCustomGases));
+            if (anyGasAt != null && drawGas != null && drawCustomGases != null)
             {
-                __result = true;
+                int gasCheck = codes.FindIndex(code => code.Calls(anyGasAt));
+                if (gasCheck > 0 && gasCheck + 1 < codes.Count)
+                {
+                    CodeInstruction branch = codes[gasCheck + 1];
+                    CodeInstruction loadCell = codes[gasCheck - 1];
+                    if ((branch.opcode == OpCodes.Brfalse || branch.opcode == OpCodes.Brfalse_S)
+                        && branch.operand is Label afterVanillaGas
+                        && loadCell.IsLdloc() && loadCell.opcode != OpCodes.Ldloca && loadCell.opcode != OpCodes.Ldloca_S)
+                    {
+                        int afterGas = codes.FindIndex(gasCheck + 2, code => code.labels.Contains(afterVanillaGas));
+                        int vanillaDraw = codes.FindIndex(gasCheck + 2, code => code.Calls(drawGas));
+                        if (vanillaDraw > gasCheck + 2 && vanillaDraw < afterGas && codes[afterGas].blocks.Count == 0)
+                        {
+                            CodeInstruction loadOffset = codes[vanillaDraw - 1];
+                            if (loadOffset.opcode == OpCodes.Ldloca || loadOffset.opcode == OpCodes.Ldloca_S)
+                            {
+                                // 有无原版气体都从这里继续绘制，共用原版的行偏移。
+                                CodeInstruction first = new CodeInstruction(loadCell.opcode, loadCell.operand);
+                                first.labels.AddRange(codes[afterGas].labels);
+                                codes[afterGas].labels.Clear();
+                                codes.InsertRange(afterGas, new[]
+                                {
+                                    first,
+                                    new CodeInstruction(loadOffset.opcode, loadOffset.operand),
+                                    new CodeInstruction(OpCodes.Call, drawCustomGases)
+                                });
+                                return codes;
+                            }
+                        }
+                    }
+                }
             }
+
+            Log.Warning("[DragonianMix] 未能在 MouseoverReadoutOnGUI 中定位气体显示位置，自定义气体悬停提示已跳过。");
+            return codes;
         }
 
-        private static readonly AccessTools.FieldRef<GasGrid, Map> mapRef = AccessTools.FieldRefAccess<GasGrid, Map>("map");
-    }
-
-    [HarmonyPatch(typeof(MouseoverReadout), "DrawGas")]
-    public static class Patch_MouseoverReadout_DrawGas
-    {
-        public static void Postfix(GasType gasType, byte density, ref float curYOffset)
+        public static void DrawCustomGases(IntVec3 cell, ref float curYOffset)
         {
-            if (gasType != GasType.DeadlifeDust) return;
             CustomGasGrid grid = Find.CurrentMap?.CustomGasGrid();
-            if (grid == null) return;
-            IntVec3 cell = UI.MouseCell();
-            foreach (CustomGasTypeDef gas in DefDatabase<CustomGasTypeDef>.AllDefsListForReading)
+            if (grid == null || !grid.AnyGasEverAdded)
             {
-                byte d = grid.DensityAt(cell, gas);
-                if (d <= 0) continue;
-                // 与原版 BotLeft = (15, 65) 一致
+                return;
+            }
+            List<CustomGasTypeDef> defs = DefDatabase<CustomGasTypeDef>.AllDefsListForReading;
+            for (int i = 0; i < defs.Count; i++)
+            {
+                CustomGasTypeDef gas = defs[i];
+                byte density = grid.DensityAt(cell, gas);
+                if (density == 0)
+                {
+                    continue;
+                }
+                // 沿用原版悬停栏的左下角坐标和行距。
                 Rect rect = new Rect(15f, (float)UI.screenHeight - 65f - curYOffset, 999f, 999f);
-                Widgets.Label(rect, gas.LabelCap + " " + ((float)d / 255f).ToStringPercent("F0"));
+                Widgets.Label(rect, gas.LabelCap + " " + (density / 255f).ToStringPercent("F0"));
                 curYOffset += 19f;
             }
         }
     }
-}
 
-namespace DragonianMix
-{
     /// <summary>
     /// 把原版气体网格的生命周期钩子转发给 CustomGasGrid，
     /// 使自定义气体与原版气体共享暴露节奏、建筑清空、通风口平衡与调试清空。

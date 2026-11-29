@@ -5,37 +5,46 @@
   <DragonianMix.CustomGasTypeDef>
     <defName>DRM_Gas_Fear</defName>
     <label>fear gas</label>
-    <color>(0.3, 0.25, 0.65, 0.5)</color>
+    <color>(0.38, 0.32, 0.83, 1)</color>
     <dissipationAmount>3</dissipationAmount>
     <exposureHediff>DRM_FearGas</exposureHediff>
     <severityPerExposure>0.21</severityPerExposure>
+    <exposureStatFactor>ToxicResistance</exposureStatFactor>
+    <requiresBreathing>true</requiresBreathing>
+    <affectsMechanoids>false</affectsMechanoids>
   </DragonianMix.CustomGasTypeDef>
 
   <DragonianMix.CustomGasTypeDef>
     <defName>DRM_Gas_Acid</defName>
     <label>acid gas</label>
-    <color>(0.56, 1, 0.03, 0.5)</color>
+    <color>(0.65, 1, 0.05, 1)</color>
     <dissipationAmount>3</dissipationAmount>
     <exposureHediff>DRM_AcidCoverd</exposureHediff>
     <severityPerExposure>0.0115</severityPerExposure>
+    <requiresBreathing>false</requiresBreathing>
+    <affectsMechanoids>true</affectsMechanoids>
   </DragonianMix.CustomGasTypeDef>
 
   <DragonianMix.CustomGasTypeDef>
     <defName>DRM_Gas_FrostLingering</defName>
-    <label>frost cloud</label>
-    <color>(0.52, 1, 0.95, 0.5)</color>
+    <label>unstable frost cloud</label>
+    <color>(0.6, 1, 0.96, 1)</color>
     <dissipationAmount>10</dissipationAmount>
     <exposureHediff>DRM_Hediff_FrostCoverd_after</exposureHediff>
     <severityPerExposure>0.0115</severityPerExposure>
+    <requiresBreathing>false</requiresBreathing>
+    <affectsMechanoids>true</affectsMechanoids>
   </DragonianMix.CustomGasTypeDef>
 
   <DragonianMix.CustomGasTypeDef>
     <defName>DRM_Gas_Frost</defName>
     <label>frost cloud</label>
-    <color>(0.52, 1, 0.95, 0.5)</color>
+    <color>(0.42, 0.86, 1, 1)</color>
     <dissipationAmount>10</dissipationAmount>
     <exposureHediff>DRM_CryoShock</exposureHediff>
     <severityPerExposure>0.0115</severityPerExposure>
+    <requiresBreathing>false</requiresBreathing>
+    <affectsMechanoids>true</affectsMechanoids>
   </DragonianMix.CustomGasTypeDef>
 
 </Defs>

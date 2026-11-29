@@ -180,7 +180,7 @@ namespace DragonianMix
                 return;
             }
             float factor = (cell.Roofed(map) ? 0.5f : 1f) + cell.GetVacuum(map) * VacuumDissipatePerTickFactor;
-            bool cleared = false;
+            bool meshDirty = false;
             foreach (KeyValuePair<ushort, byte[]> pair in layers)
             {
                 byte density = pair.Value[index];
@@ -191,12 +191,12 @@ namespace DragonianMix
                 CustomGasTypeDef gas = DefDatabase<CustomGasTypeDef>.AllDefsListForReading[pair.Key];
                 int next = Math.Max(density - Mathf.RoundToInt(gas.dissipationAmount * factor), 0);
                 pair.Value[index] = (byte)next;
-                if (next == 0)
+                if (next == 0 || (density >> 6) != (next >> 6))
                 {
-                    cleared = true;
+                    meshDirty = true;
                 }
             }
-            if (cleared)
+            if (meshDirty)
             {
                 map.mapDrawer.MapMeshDirty(cell, MapMeshFlagDefOf.Gas);
             }
@@ -206,7 +206,7 @@ namespace DragonianMix
         {
             int index = map.cellIndices.CellToIndex(cell);
             bool changed = false;
-            cardinalDirections.Shuffle();
+            bool shuffled = false;
             foreach (KeyValuePair<ushort, byte[]> pair in layers)
             {
                 byte[] layer = pair.Value;
@@ -214,6 +214,12 @@ namespace DragonianMix
                 {
                     continue;
                 }
+                if (!shuffled)
+                {
+                    cardinalDirections.Shuffle();
+                    shuffled = true;
+                }
+
                 int gasA = layer[index];
                 for (int i = 0; i < cardinalDirections.Count; i++)
                 {
@@ -283,6 +289,7 @@ namespace DragonianMix
             {
                 return;
             }
+            bool anyChanged = false;
             foreach (byte[] layer in layers.Values)
             {
                 int total = 0;
@@ -290,15 +297,29 @@ namespace DragonianMix
                 {
                     total += layer[map.cellIndices.CellToIndex(beqCells[i])];
                 }
+                if (total == 0)
+                {
+                    continue;
+                }
+
                 byte average = (byte)Mathf.Min(total / count, MaxDensity);
                 for (int i = 0; i < count; i++)
                 {
-                    layer[map.cellIndices.CellToIndex(beqCells[i])] = average;
+                    int index = map.cellIndices.CellToIndex(beqCells[i]);
+                    if (layer[index] != average)
+                    {
+                        layer[index] = average;
+                        anyChanged = true;
+                    }
                 }
             }
-            for (int i = 0; i < count; i++)
+
+            if (anyChanged)
             {
-                map.mapDrawer.MapMeshDirty(beqCells[i], MapMeshFlagDefOf.Gas);
+                for (int i = 0; i < count; i++)
+                {
+                    map.mapDrawer.MapMeshDirty(beqCells[i], MapMeshFlagDefOf.Gas);
+                }
             }
         }
 

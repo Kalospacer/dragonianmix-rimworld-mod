@@ -47,9 +47,7 @@ namespace DragonianMix
         }
 
         /// <summary>
-        /// 每种气体一个独立 GasRotating 材质：_MainTex 放自己的贴图，
-        /// 其余三个贴图槽塞 1px 透明占位。顶点色 x 通道写原始密度（0-255），
-        /// 任意多种气体各占一个 subMesh，互不覆盖。
+        /// GasRotating 将 _MainTex 与透明占位的 _ToxGasTex 按顶点色权重混合。
         /// </summary>
         public Material Material
         {
@@ -57,22 +55,12 @@ namespace DragonianMix
             {
                 if (materialInt == null)
                 {
-                    // _Color 作为 tint 乘到最终颜色上（原版 GasMat 是白色 = 无色调）
                     materialInt = MaterialPool.MatFrom(texPath, ShaderDatabase.GasRotating, color);
                     materialInt.SetTexture(ShaderPropertyIDs.ToxGasTex, PlaceholderTex);
                     materialInt.SetTexture(ShaderPropertyIDs.RotGasTex, PlaceholderTex);
                     materialInt.SetTexture(ShaderPropertyIDs.DeadlifeDustTex, PlaceholderTex);
                 }
                 return materialInt;
-            }
-        }
-
-        public override void ResolveReferences()
-        {
-            base.ResolveReferences();
-            if (exposureStatFactor == null)
-            {
-                exposureStatFactor = StatDefOf.ToxicResistance;
             }
         }
     }

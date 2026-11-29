@@ -1,4 +1,5 @@
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace DragonianMix
@@ -40,7 +41,7 @@ namespace DragonianMix
                 float num = density / 255f * Props.severityGasDensityFactor;
                 if (Props.exposureStatFactor != null)
                 {
-                    num *= 1f - pawn.GetStatValue(Props.exposureStatFactor);
+                    num *= Mathf.Max(0f, 1f - pawn.GetStatValue(Props.exposureStatFactor));
                 }
                 severityAdjustment += num;
             }

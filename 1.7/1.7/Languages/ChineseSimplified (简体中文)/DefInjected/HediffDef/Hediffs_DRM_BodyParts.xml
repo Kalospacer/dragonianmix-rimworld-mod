@@ -180,6 +180,8 @@
   <DRM_FearGas.label>恐惧毒气</DRM_FearGas.label>
   <!-- EN: Aftereffects of exposure to tox gas, a poisonous chemical gas. It burns the lungs and eyes, causing a temporary shortness of breath and reduction in sight. Continued exposure to tox gas results in toxic buildup and eventually death. -->
   <DRM_FearGas.description>接触恐惧气体产生的负面影响。恐惧气体会灼伤生物的眼睛与肺部，使视觉与呼吸能力暂时降低。持续暴露还会引发生物极度恐惧情绪和诱发暴力行为。</DRM_FearGas.description>
+  <!-- EN: initial -->
+  <DRM_FearGas.stages.initial.label>初期</DRM_FearGas.stages.initial.label>
   <!-- EN: mild -->
   <DRM_FearGas.stages.mild.label>较轻</DRM_FearGas.stages.mild.label>
   <!-- EN: moderate -->

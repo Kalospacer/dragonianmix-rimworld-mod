@@ -5,10 +5,7 @@ using Verse;
 namespace DragonianMix
 {
     /// <summary>
-    /// 自定义气体渲染层。继承原版 SectionLayer_Gas 的绘制/可见性/quad 生成，
-    /// 每种气体一个子网格并用同一个 GasRotating shader——
-    /// 密度写进顶点色的对应通道（与原版 4 种气体的通道位一致），
-    /// 因此旋转动画、贴图混合、消散淡出全部复用原版实现。
+    /// 复用原版气体渲染层；同材质的气体共用一个子网格。
     /// </summary>
     public class SectionLayer_CustomGas : SectionLayer_Gas
     {
@@ -19,13 +16,11 @@ namespace DragonianMix
         {
         }
 
-        /// <summary>
-        /// 顶点色 x 通道写原始密度值（0-255），对应 _MainTex 贴图槽；
-        /// 其余通道为 0，配合材质中其余贴图槽的透明占位，shader 只采样本气体贴图。
-        /// </summary>
         public override Color ColorAt(IntVec3 cell)
         {
-            return new Color(grid.DensityAt(cell, currentGas), 0f, 0f, 0f);
+            // 着色器按通道总和归一化；透明贴图通道补足剩余权重。
+            float visibleWeight = Mathf.Lerp(0.35f, 1f, grid.DensityPercentAt(cell, currentGas));
+            return new Color(visibleWeight, 1f - visibleWeight, 0f, 0f);
         }
 
         public override void Regenerate()
@@ -55,11 +50,8 @@ namespace DragonianMix
                     }
                     index++;
                 }
-                if (subMesh != null && subMesh.verts.Count > 0)
-                {
-                    subMesh.FinalizeMesh(MeshParts.All);
-                }
             }
+            FinalizeMesh(MeshParts.All);
             currentGas = null;
         }
     }
