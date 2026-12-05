@@ -166,7 +166,7 @@
             <li>
                 <statOffsets>
                     <EnergyShieldEnergyMax>1</EnergyShieldEnergyMax>
-                    <EnergyShieldRechargeRate>0.003</EnergyShieldRechargeRate>
+                    <EnergyShieldRechargeRate>0.13</EnergyShieldRechargeRate>
                 </statOffsets>
             </li>
         </stages>
